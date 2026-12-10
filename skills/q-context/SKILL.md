@@ -6,7 +6,7 @@ user-invocable: false
 
 # Contexto del entorno — Agente Q
 
-Versión del kit: **1.0.3**
+Versión del kit: **1.0.0**
 
 Este archivo es la **única fuente** del contexto del entorno. Si el kit se usa en otro equipo u organización, solo se ajusta la sección "Parámetros del entorno"; los agentes no se modifican.
 
@@ -21,6 +21,9 @@ Este archivo es la **única fuente** del contexto del entorno. Si el kit se usa 
 | Esquemas de base de datos | En un repositorio aparte (no en el microservicio) |
 | Gestor de historias | Jira (ID con formato `PROYECTO-123`) |
 | Formato de rama de trabajo | `feature/<ID-JIRA>` |
+| Política de rama base | **Siempre se pregunta al usuario** al iniciar una historia, sugiriendo `develop` si existe (local o remota) y mostrando las demás candidatas. Nunca la elige un agente |
+| Inicio de una historia | La rama `feature/<ID-JIRA>` y el registro de la historia (`story.md`) los prepara **q-init** antes de cualquier diagnóstico o análisis. Si la rama ya existe, se retoma la historia |
+| Diagnóstico | Se actualiza en cada historia contra el código actual de la rama de trabajo |
 | Ramas base candidatas (en orden de preferencia) | `develop`, `development`, `dev`, rama por defecto del remoto |
 | Ramas protegidas (nunca modificar) | `main`, `master`, `develop`, `development`, `dev`, `release/*`, `hotfix/*` |
 | Convención de commit (si el repositorio no tiene otra) | `feat(<ID-JIRA>): <descripción corta>` |
@@ -28,12 +31,14 @@ Este archivo es la **única fuente** del contexto del entorno. Si el kit se usa 
 | Comando de build Gradle | `./gradlew clean build` (Windows: `gradlew.bat clean build`) |
 | Máximo de intentos de corrección de build | 3 |
 | Formato de TODO | `// TODO [<ID-JIRA>]: <qué falta y qué se necesita>` |
+| Cambios sin confirmar al iniciar una historia | Si solo están en `docs/ai/` (documentos de Agente Q), se llevan a la rama de trabajo sin preguntar. Si hay cambios en otros archivos, q-init se detiene: el usuario debe resolverlos antes de seguir |
+| Push | **Nunca** lo hace un agente: lo hace la persona después de revisar |
 
 ## Base de datos compartida
 - Varios microservicios comparten la misma base de datos.
 - El DDL y las migraciones viven en el **repositorio de esquemas**, no en el microservicio:
   - La ausencia de Flyway, Liquibase o scripts DDL en el microservicio **es esperada y no es un hallazgo**.
-  - Ningún agente modifica el repositorio de esquemas. Los cambios de esquema se **proponen** en `docs/ia/<ID-JIRA>/cambios-esquema.sql`, con estrategia compatible hacia atrás (expand/contract), para que el equipo los lleve al repositorio de esquemas.
+  - Ningún agente modifica el repositorio de esquemas. Los cambios de esquema se **proponen** en `docs/ai/<ID-JIRA>/schema-changes.sql`, con estrategia compatible hacia atrás (expand/contract), para que el equipo los lleve al repositorio de esquemas.
   - Una tabla puede ser usada por otros microservicios aunque no se vea en el código; considéralo al evaluar riesgos.
 - **Repositorio de esquemas en el workspace (opcional)**: si el workspace incluye también el repositorio de esquemas (workspace multi-raíz), úsalo en modo lectura para validar tablas, columnas, tipos, índices y restricciones. Si no está, marca como **[Supuesto]** todo lo relacionado con la estructura real de la base.
 
@@ -46,12 +51,13 @@ Este archivo es la **única fuente** del contexto del entorno. Si el kit se usa 
 
 | Documento | Ruta | Lo produce | Lo consume |
 |---|---|---|---|
-| Diagnóstico | `docs/ia/diagnostico-microservicio.md` | q-diagnose | q-impact |
-| Análisis de impacto | `docs/ia/<ID-JIRA>/impacto.md` | q-impact | q-implement |
-| Cambios de esquema propuestos | `docs/ia/<ID-JIRA>/cambios-esquema.sql` | q-implement | Equipo (repo de esquemas) |
-| Informe de implementación | `docs/ia/<ID-JIRA>/implementacion.md` | q-implement | Equipo (pull request) |
+| Historia | `docs/ai/<ID-JIRA>/story.md` | q-init | q-impact, q-implement |
+| Diagnóstico | `docs/ai/diagnosis.md` | q-diagnose | q-impact |
+| Análisis de impacto | `docs/ai/<ID-JIRA>/impact.md` | q-impact | q-implement |
+| Plan de implementación | `docs/ai/<ID-JIRA>/plan.md` | q-implement | q-implement, agent-q |
+| Cambios de esquema propuestos | `docs/ai/<ID-JIRA>/schema-changes.sql` | q-implement | Equipo (repo de esquemas) |
+| Informe de implementación | `docs/ai/<ID-JIRA>/implementation.md` | q-implement | Equipo (pull request) |
 
-- Compatibilidad: si no existe `docs/ia/diagnostico-microservicio.md` pero sí `docs/diagnostico-microservicio.md` (generado antes de Agente Q), léelo y avisa al usuario que conviene regenerarlo en la ruta nueva.
 - Si el requerimiento no tiene ID de Jira, pídelo. Si el usuario no tiene uno, usa `SIN-ID-<nombre-corto>` y avísalo.
 
 ## Estados de los documentos (gates)
@@ -61,5 +67,7 @@ Cada documento lleva en su cabecera un campo `estado`:
 - `Bloqueado`: el agente no pudo continuar por preguntas sin respuesta.
 
 Reglas:
-- Un agente **nunca** cambia un documento a `Aprobado` por iniciativa propia; solo cuando el usuario lo aprueba explícitamente en el chat, y debe registrarlo.
-- El implementador solo trabaja sobre un análisis de impacto en estado `Aprobado`.
+- Un agente **nunca** cambia un documento a `Aprobado` por iniciativa propia; solo cuando el usuario lo aprueba explícitamente (en el chat del agente, o en el de agent-q, que lo transmite citando sus palabras), y debe registrarlo.
+- q-impact solo analiza una historia registrada en `story.md`.
+- q-implement solo trabaja en la rama `feature/<ID-JIRA>`, solo crea el plan sobre un análisis de impacto `Aprobado`, y solo modifica código cuando `plan.md` está `Aprobado`.
+- `story.md` no lleva estado de aprobación: es el registro literal de la historia que dio el usuario.

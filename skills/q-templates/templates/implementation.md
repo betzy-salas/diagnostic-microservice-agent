@@ -9,7 +9,7 @@ alternativa-implementada: <alternativa>
 resultado-build: <Exitoso | Fallido | No ejecutado>
 fecha: <AAAA-MM-DD>
 version-kit: <versión>
-analisis-impacto: docs/ia/<ID-JIRA>/impacto.md
+analisis-impacto: docs/ai/<ID-JIRA>/impact.md
 ---
 
 # Informe de implementación <ID-JIRA>
@@ -38,7 +38,7 @@ analisis-impacto: docs/ia/<ID-JIRA>/impacto.md
 |---|---|---|---|
 
 ## 7. Cambios pendientes fuera de este repositorio
-<!-- Esquema de BD (ver cambios-esquema.sql), configuración por ambiente, otros servicios. -->
+<!-- Esquema de BD (ver schema-changes.sql), configuración por ambiente, otros servicios. -->
 
 ## 8. Desviaciones respecto al análisis de impacto
 <!-- Qué se hizo distinto a lo propuesto y por qué. Si no hubo, indicar "Ninguna". -->

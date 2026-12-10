@@ -1,6 +1,6 @@
 ---
 name: q-templates
-description: 'Plantillas oficiales de los documentos que producen los agentes de Agente Q: diagnóstico de microservicio, análisis de impacto e informe de implementación. Úsala siempre antes de crear o actualizar uno de esos documentos en docs/ia/.'
+description: 'Plantillas oficiales de los documentos que producen los agentes de Agente Q: historia, diagnóstico de microservicio, análisis de impacto, plan de implementación e informe de implementación. Úsala siempre antes de crear o actualizar uno de esos documentos en docs/ai/.'
 user-invocable: false
 ---
 
@@ -10,8 +10,10 @@ Cada documento que producen los agentes sigue una plantilla fija. Las plantillas
 
 | Documento | Plantilla |
 |---|---|
+| Historia | [templates/story.md](templates/story.md) |
 | Diagnóstico del microservicio | [templates/diagnostic.md](templates/diagnostic.md) |
 | Análisis de impacto | [templates/impact.md](templates/impact.md) |
+| Plan de implementación | [templates/plan.md](templates/plan.md) |
 | Informe de implementación | [templates/implementation.md](templates/implementation.md) |
 
 Las rutas son relativas a la carpeta de esta skill. Ruta completa habitual: `~/.copilot/skills/q-templates/templates/` (Windows: `C:\Users\<usuario>\.copilot\skills\q-templates\templates\`). No están dentro del microservicio.

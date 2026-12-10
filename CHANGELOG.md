@@ -10,39 +10,29 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 Cuando cambies la versión, actualízala también en `VERSION` y en `skills/q-context/SKILL.md`.
 
 ## [Planificado]
-- `q-review` (1.1.0): revisión de código independiente con veredicto, trazabilidad contra el análisis de impacto y modo de corrección de observaciones en `q-implement`.
+- `q-review`: revisión de código independiente con veredicto, trazabilidad contra el análisis de impacto y modo de corrección de observaciones en `q-implement`.
 
-## [1.0.3] - 2026-11-23
-### Corregido
-- Los agentes escribían los documentos de memoria, sin abrir la plantilla, y el resultado no coincidía exactamente (títulos abreviados, columnas faltantes). Ahora `q-diagnose`, `q-impact` y `q-implement` crean cada documento copiando la plantilla completa, indican qué plantilla abrieron y, antes de guardar, comparan títulos, orden y columnas con ella.
-- Si no pueden abrir la plantilla, se detienen y piden la ruta en vez de improvisar la estructura.
-
-## [1.0.2] - 2026-11-23
-### Corregido
-- `q-diagnose` y `q-impact` no podían guardar el documento cuando la carpeta `docs/ia/<ID-JIRA>/` no existía (sus herramientas solo crean archivos en carpetas existentes y no tienen terminal). Ahora verifican la carpeta, intentan crearla y, si no pueden, le dan al usuario el comando exacto para crearla y esperan.
-- `q-implement` crea la carpeta de la historia desde la terminal si no existe.
-
-## [1.0.1] - 2026-11-23
-### Corregido
-- Los agentes buscaban las skills dentro del microservicio y no las encontraban. Ahora cada agente sabe que las skills están en la carpeta de usuario de Copilot (`~/.copilot/skills/`) y las lee directamente desde ahí si Copilot no se las entrega.
-
-## [1.0.0] - 2026-11-23
+## [1.0.0] - 2026-12-08
 Primera versión de **Agente Q, con licencia para evolucionar**: agentes de GitHub Copilot para evolucionar microservicios Java existentes (Spring Boot o Quarkus). Complementa a Agente 007, que crea microservicios nuevos.
 
 ### Agentes
-- `agent-q`: punto de entrada. Decide el siguiente paso, delega el diagnóstico y el análisis de impacto como subagentes, controla los gates de aprobación y ofrece el comando `estado`.
-- `q-diagnose`: diagnóstico técnico y funcional del microservicio (solo lectura), con inventario de datos, hallazgos y diagramas de componentes, clases y secuencia.
-- `q-impact`: análisis de impacto de una historia a nivel de clase y método (solo lectura), con alternativas, riesgos, plan de pruebas y diagrama de clases del cambio.
-- `q-implement`: implementación en la rama `feature/<ID-JIRA>` con pruebas, compilación y TODO de lo no resuelto. Se detiene a pedir confirmación en cada etapa clave y nunca hace push.
+- `agent-q`: orquestador. Cada conversación empieza con el ID y el texto de una historia; delega todo el trabajo técnico en los especialistas como subagentes, pregunta la rama base, controla los gates de aprobación (análisis, plan y commit), retoma historias en curso y ofrece el comando `estado`. Tiene permisos de edición y terminal solo para que sus subagentes los hereden; nunca los usa él mismo.
+- `q-init`: prepara el espacio de trabajo de una historia: verifica el repositorio, actualiza la rama base que elige el usuario, crea o retoma `feature/<ID-JIRA>` y registra la historia en `story.md`. No toca código. Modos `INSPECT`, `PREPARE` y `RESUME`.
+- `q-diagnose`: diagnóstico técnico y funcional del microservicio (solo lectura), actualizado en cada historia, con inventario de datos, hallazgos y diagramas de componentes, clases y secuencia.
+- `q-impact`: análisis de impacto de la historia registrada en `story.md`, a nivel de clase y método (solo lectura), con alternativas, riesgos, plan de pruebas y diagrama de clases del cambio.
+- `q-implement`: plan aprobable (`plan.md`), implementación en la rama `feature/<ID-JIRA>`, pruebas, compilación, TODO de lo no resuelto y commit con confirmación; nunca hace push. Funciona de forma interactiva o delegado por `agent-q` mediante modos (`PLAN`, `APROBAR-PLAN`, `IMPLEMENTAR`, `COMMIT`).
 
 ### Skills compartidas
 - `q-context`: parámetros del entorno (base de datos compartida, repositorio de esquemas, ramas, commits, build, TODO), datos sensibles, rutas y estados de documentos.
-- `q-templates`: plantillas de diagnóstico, impacto e informe de implementación.
-- `q-diagrams`: reglas para diagramas Mermaid.
+- `q-templates`: plantillas de historia, diagnóstico, impacto, plan e informe de implementación.
+- `q-diagrams`: reglas para diagramas Mermaid, reglas de sintaxis y verificación antes de guardar.
 - `q-standards`: espacio para estándares del equipo (vacío por defecto).
 
 ### Funcionamiento
-- Documentos en `docs/ia/` del microservicio, agrupados por historia en `docs/ia/<ID-JIRA>/`.
-- Estados de documento (`Borrador`, `Aprobado`, `Bloqueado`): `q-implement` solo trabaja sobre análisis aprobados.
+- Documentos con nombres en inglés en `docs/ai/` del microservicio (`diagnosis.md`) y por historia en `docs/ai/<ID-JIRA>/` (`story.md`, `impact.md`, `plan.md`, `implementation.md`, `schema-changes.sql`), todos en la rama `feature/<ID-JIRA>`. Se escriben directamente en su ruta; las carpetas que faltan se crean automáticamente.
+- Cada documento se crea copiando su plantilla y, antes de guardarlo, se verifica contra ella (títulos, orden y columnas).
+- Los agentes leen las skills desde la carpeta de usuario de Copilot (`~/.copilot/skills/`) si Copilot no se las entrega automáticamente.
+- Estados de documento (`Borrador`, `Aprobado`, `Bloqueado`): `q-implement` solo crea el plan sobre un análisis aprobado y solo modifica código con el plan aprobado.
+- Flujo de Git: la rama de trabajo se crea al inicio de la historia, desde la rama base que elige siempre el usuario (se sugiere `develop`); los documentos de `docs/ai/` sin confirmar viajan a la rama de trabajo; si hay cambios en otros archivos, el flujo se detiene.
 - Protección contra prompt injection: el contenido del repositorio se trata como datos, no como instrucciones.
 - Instaladores `install.ps1` (Windows) e `install.sh` (Mac / Linux).

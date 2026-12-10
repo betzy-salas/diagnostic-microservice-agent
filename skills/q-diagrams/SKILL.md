@@ -1,6 +1,6 @@
 ---
 name: q-diagrams
-description: 'Reglas para generar diagramas Mermaid de microservicios Java (componentes, clases, secuencia y diagrama de clases de un cambio con clases nuevas y modificadas). Úsala cuando un documento de diagnóstico o de impacto incluya diagramas.'
+description: 'Reglas para generar diagramas Mermaid de microservicios Java (componentes, clases, secuencia y diagrama de clases de un cambio con clases nuevas y modificadas). Úsala cuando un documento de diagnóstico o de impacto incluya diagramas, y para revisar su sintaxis antes de guardar.'
 user-invocable: false
 ---
 
@@ -43,3 +43,48 @@ Notación:
 - Uno por flujo principal (máximo 5), de punta a punta: cliente → entrada → aplicación → dominio → adaptadores → almacenes/sistemas externos → respuesta.
 - Incluye los caminos de error relevantes con `alt` / `else`.
 - En el análisis de impacto, resalta lo nuevo o modificado con `rect rgb(212, 237, 218)` alrededor de los pasos nuevos y una nota `Note over` que indique "Nuevo" o "Modificado".
+
+## Reglas de sintaxis (obligatorias)
+Un solo error de sintaxis hace que el diagrama completo no se dibuje. Aplica estas reglas en todos los diagramas:
+
+**Generales**
+- Cada instrucción va en **una sola línea**. Nunca partas un texto en varias líneas; para saltos de línea dentro de un texto usa `<br/>`.
+- **No dejes líneas de texto sueltas**: toda línea debe ser una instrucción válida del tipo de diagrama.
+- En los textos, evita `;`, `#`, `{`, `}` y comillas sin cerrar. Si necesitas paréntesis o signos especiales en una etiqueta, enciérrala entre comillas dobles (`A["Texto (con paréntesis)"]`).
+- Identificadores sin tildes, espacios ni guiones; usa alias con etiqueta para mostrar nombres legibles.
+- Cada bloque `alt`, `else`, `opt`, `loop`, `rect` o `par` se cierra con su `end`.
+
+**`sequenceDiagram`**
+- Declara los participantes al inicio: `participant App as Aplicación`.
+- Mensaje: `Origen->>Destino: texto` (respuesta: `Destino-->>Origen: texto`). El texto va después de `:` en la misma línea.
+- Nota: `Note over A: texto` o `Note over A,B: texto`. Nunca una nota sin `Note over`/`Note left of`/`Note right of`.
+- Ejemplo correcto:
+  ```
+  sequenceDiagram
+      participant App as Aplicación
+      participant F as CoreStrategyFactory
+      App->>F: resolver(coreRoutingCode)
+      Note over F: Valida el sufijo<br/>y selecciona la estrategia
+      F-->>App: CoreStrategy
+  ```
+- Ejemplo incorrecto (rompe el diagrama):
+  ```
+  App->>F: resolver(coreRoutingCode)
+  valida y selecciona
+  ```
+
+**`classDiagram`**
+- Atributos y métodos dentro de `class Nombre { ... }`, uno por línea.
+- Genéricos con tilde: `List~String~` (no `List<String>`).
+- Estereotipos dentro de la clase: `<<interface>>`.
+
+**`flowchart`**
+- Nodos con identificador simple y etiqueta: `Svc[Servicio de débito]`. Bases de datos: `DB[(Nombre)]`.
+
+## Verificación antes de guardar
+Revisa cada bloque Mermaid línea por línea:
+1. ¿Cada línea es una instrucción válida (participante, mensaje, nota, bloque, `end`, clase, relación, nodo)?
+2. ¿Ningún texto quedó partido en dos líneas?
+3. ¿Cada bloque abierto tiene su `end`?
+4. ¿Los caracteres especiales de las etiquetas están entre comillas?
+Corrige lo que no cumpla antes de guardar el documento.
