@@ -1,6 +1,6 @@
 # Agente Q — con licencia para evolucionar
 
-Agentes de GitHub Copilot para **evolucionar microservicios Java existentes** (Spring Boot o Quarkus): diagnostican el servicio, analizan el impacto de una historia de Jira y la implementan en una rama `feature/`, siempre con la persona aprobando los pasos importantes.
+Agentes de GitHub Copilot para **evolucionar microservicios Java existentes** (Spring Boot o Quarkus). Le das a Agente Q el número y el texto de una historia de Jira, y él conduce todo el ciclo: prepara la rama, actualiza el diagnóstico, analiza el impacto, planifica, implementa y hace el commit, siempre con tu aprobación en los pasos importantes.
 
 | Agente | Para qué |
 |---|---|
@@ -16,58 +16,69 @@ Agentes de GitHub Copilot para **evolucionar microservicios Java existentes** (S
 
 ## 1. El equipo de Agente Q
 
+Tú conversas con **agent-q**. Él delega el trabajo en los especialistas y te pregunta en cada punto de decisión.
+
 | Agente | Qué hace | ¿Puede tocar código? | Produce |
 |---|---|---|---|
-| **agent-q** | Punto de entrada: te guía, decide el siguiente paso y llama a los especialistas | No | — |
-| **q-diagnose** | Estudia el microservicio completo (una vez) | No, solo lee | `docs/ia/diagnostico-microservicio.md` |
-| **q-impact** | Dice qué clases cambiar y crear para una historia | No, solo lee | `docs/ia/<ID>/impacto.md` |
-| **q-implement** | Crea la rama, programa, hace pruebas y compila | **Sí** (y usa la terminal) | Rama `feature/<ID>`, `implementacion.md`, `cambios-esquema.sql` |
+| **agent-q** | Orquestador: recibe la historia, delega, controla las aprobaciones y te dice el siguiente paso | No: nunca edita ni ejecuta él mismo | — |
+| **q-init** | Prepara el espacio de trabajo: rama base (la eliges tú), `feature/<ID>` y registro de la historia | No: solo Git y `docs/ai/<ID>/` | Rama `feature/<ID>`, `story.md` |
+| **q-diagnose** | Diagnóstico del microservicio, actualizado en cada historia | No, solo lee | `docs/ai/diagnosis.md` |
+| **q-impact** | Qué clases cambiar y crear, a partir de `story.md` | No, solo lee | `docs/ai/<ID>/impact.md` |
+| **q-implement** | Plan, código, pruebas, build y commit | **Sí** (y usa la terminal) | `plan.md`, `implementation.md`, `schema-changes.sql`, commit |
 
-- **agent-q** llama a q-diagnose y q-impact por su cuenta (como subagentes).
-- **q-implement** nunca lo llama otro agente: lo abres tú con un botón, porque te pregunta antes de cada paso importante.
+- **agent-q** llama a los cuatro especialistas como subagentes. Los subagentes no pueden conversar contigo: **agent-q te hace las preguntas** y les transmite tus decisiones.
+- **q-init** y **q-implement** trabajan por **modos** cuando los llama agent-q. Todos los especialistas se pueden usar también directamente desde el selector.
 
 ```mermaid
 flowchart LR
-    U([Desarrollador]) --> O[agent-q]
+    U([Desarrollador]) <--> O[agent-q]
+    O -. subagente .-> N[q-init]
     O -. subagente .-> D[q-diagnose]
     O -. subagente .-> I[q-impact]
-    O == botón ==> P[q-implement]
-    I == botón ==> P
-    D --> DOC[(docs/ia/)]
+    O -. subagente .-> P[q-implement]
+    N --> G[[rama feature/ID-JIRA]]
+    N --> DOC[(docs/ai/)]
+    D --> DOC
     I --> DOC
     P --> DOC
-    P --> G[[rama feature/ID-JIRA]]
-    S{{Skills compartidas<br/>q-context · q-templates<br/>q-diagrams · q-standards}} -.-> D & I & P & O
+    P --> G
+    S{{Skills compartidas<br/>q-context · q-templates<br/>q-diagrams · q-standards}} -.-> N & D & I & P & O
 ```
+
+> **Sobre los permisos de agent-q:** en Copilot, un subagente solo puede usar los permisos que también tiene el agente que lo llama. Por eso agent-q tiene permiso de edición y terminal, **solo para que sus subagentes los hereden**. agent-q tiene la regla de nunca usarlos él mismo.
 
 ### Skills: el manual que todos consultan
 
 | Skill | Contenido | Quién la usa |
 |---|---|---|
-| **q-context** | Parámetros del entorno (BD compartida, repo de esquemas, ramas, commits, build, TODO), datos sensibles, rutas y estados de documentos | Todos |
-| **q-templates** | Plantillas de diagnóstico, impacto e implementación | q-diagnose, q-impact, q-implement |
-| **q-diagrams** | Reglas de diagramas Mermaid (componentes, clases, secuencia, clases del cambio) | q-diagnose, q-impact |
+| **q-context** | Parámetros del entorno (BD compartida, repo de esquemas, política de ramas, commits, build, TODO), datos sensibles, rutas y estados de documentos | Todos |
+| **q-templates** | Plantillas de historia, diagnóstico, impacto, plan e informe de implementación | q-init, q-diagnose, q-impact, q-implement |
+| **q-diagrams** | Reglas de diagramas Mermaid y de sintaxis, con verificación antes de guardar | q-diagnose, q-impact |
 | **q-standards** | Espacio para estándares del equipo (**vacío por defecto**) | q-diagnose, q-impact, q-implement |
 
 ### Principios de diseño
-1. **Una responsabilidad por agente.**
-2. **Mínimo privilegio**: solo q-implement edita código y usa la terminal.
-3. **Conocimiento compartido en skills**, no copiado en cada agente.
-4. **Documentos como contrato entre agentes**: plantillas fijas en `docs/ia/`.
-5. **Gates humanos**: tú apruebas el análisis, el plan y el commit.
-6. **Preparado para crecer**: el revisor de código (`q-review`) está planificado para la versión 1.1.0.
+1. **La historia primero:** todo empieza con el ID y el texto de la historia, y todos los documentos nacen en su rama `feature/<ID>`.
+2. **Una responsabilidad por agente.**
+3. **Mínimo privilegio**: solo q-implement edita código; q-init solo usa Git y escribe la historia. agent-q tiene permisos únicamente para que sus subagentes los hereden.
+4. **Conocimiento compartido en skills**, no copiado en cada agente.
+5. **Documentos como contrato entre agentes**: plantillas fijas en `docs/ai/`.
+6. **Gates humanos**: tú eliges la rama base y apruebas el análisis, el plan y el commit; agent-q te los pregunta.
+7. **Preparado para crecer**: el revisor de código (`q-review`) está planificado para una próxima versión.
 
 ### Ciclo de una historia
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Diagnostico: 1 vez por microservicio
-    Diagnostico --> Impacto: historia + ID Jira
+    [*] --> Inicio: ID + historia
+    Inicio --> Rama: tú eliges la rama base
+    Rama --> Diagnostico: q-init crea feature y story.md
+    Diagnostico --> Impacto: diagnóstico actualizado
     Impacto --> Bloqueado: preguntas bloqueantes
     Bloqueado --> Impacto: respuestas
-    Impacto --> Aprobado: tú apruebas
-    Aprobado --> Implementacion: q-implement
-    Implementacion --> ListoParaPR: build + informe
+    Impacto --> Plan: tú apruebas el análisis
+    Plan --> Implementacion: tú apruebas el plan
+    Implementacion --> Commit: código, pruebas, build
+    Commit --> ListoParaPR: tú confirmas el mensaje
     ListoParaPR --> [*]: push y PR (lo haces tú)
 ```
 
@@ -76,9 +87,10 @@ stateDiagram-v2
 ## 2. Estructura del repositorio
 
 ```
-copilot-agents/
+.
 ├── agents/
 │   ├── agent-q.agent.md
+│   ├── q-init.agent.md
 │   ├── q-diagnose.agent.md
 │   ├── q-impact.agent.md
 │   └── q-implement.agent.md
@@ -86,7 +98,7 @@ copilot-agents/
 │   ├── q-context/SKILL.md
 │   ├── q-templates/
 │   │   ├── SKILL.md
-│   │   └── templates/ (diagnostic.md, impact.md, implementation.md)
+│   │   └── templates/ (story.md, diagnostic.md, impact.md, plan.md, implementation.md)
 │   ├── q-diagrams/SKILL.md
 │   └── q-standards/SKILL.md
 ├── install.ps1          ← instalador para Windows
@@ -96,7 +108,7 @@ copilot-agents/
 └── README.md
 ```
 
-> No cambies los nombres de los archivos ni el campo `name:` de agentes y skills: los botones entre agentes y las referencias a skills dependen de ellos.
+> No cambies los nombres de los archivos ni el campo `name:` de agentes y skills: la delegación entre agentes y las referencias a skills dependen de ellos.
 
 ---
 
@@ -115,14 +127,12 @@ Si antes clonaste un agente **dentro** de `.copilot\agents`:
 1. En el Explorador de archivos, escribe `%USERPROFILE%\.copilot` en la barra de direcciones.
 2. Cambia el nombre de la carpeta `agents` a `agents-old`.
 
-Cuando Agente Q funcione, puedes borrar `agents-old` (si tenías otros agentes propios ahí, cópialos antes a la nueva carpeta `agents`).
-
-### Paso 2 — Descarga el repositorio en Documentos
+### Paso 2 — Descarga el repositorio
 En VS Code: menú **Terminal → New Terminal**:
 ```powershell
 cd $env:USERPROFILE\Documents
-git clone https://github.com/<tu-usuario>/copilot-agents.git
-cd copilot-agents
+git clone https://github.com/<tu-usuario>/diagnostic-microservice-agent.git
+cd diagnostic-microservice-agent
 ```
 
 ### Paso 3 — Ejecuta el instalador
@@ -131,12 +141,12 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 En Mac / Linux: `chmod +x install.sh && ./install.sh`
 
-Debe mostrar los 4 agentes, las 4 skills y "Instalación completa". El instalador no toca otros agentes que tengas en esa carpeta.
+Debe mostrar los 5 agentes, las 4 skills y "Instalación completa". El instalador no toca otros agentes que tengas en esa carpeta.
 
 ### Paso 4 — Comprueba
 1. En VS Code: `Ctrl + Shift + P` → **Developer: Reload Window**.
 2. Abre un microservicio y el chat de Copilot (`Ctrl + Alt + I`).
-3. En el selector de agentes deben aparecer `agent-q`, `q-diagnose`, `q-impact` y `q-implement`.
+3. En el selector de agentes deben aparecer `agent-q`, `q-init`, `q-diagnose`, `q-impact` y `q-implement`.
 4. Elige **agent-q** y escribe `estado`.
 
 ### Si algo no aparece
@@ -155,37 +165,15 @@ En Mac / Linux: `./install.sh --uninstall`
 ## 4. Uso
 
 ### Recomendaciones
-- Elige un modelo capaz en el selector (por ejemplo, Claude Sonnet); los modelos pequeños exploran menos el código.
-- Copilot pedirá permiso para crear archivos y, en q-implement, para cada comando de terminal. **Revisa cada comando y no actives la aprobación automática.**
-- Sube la carpeta `docs/ia/` al repositorio del microservicio: es la trazabilidad de cada historia.
+- **Elige un modelo fijo** en el selector (por ejemplo, Claude Sonnet), no "Auto": así el comportamiento es consistente.
+- Copilot pedirá permiso para cada archivo y cada comando que ejecuten los subagentes. **Revisa cada comando y no actives la aprobación automática.**
+- Antes de empezar una historia, deja el repositorio sin cambios pendientes en el código (los documentos de `docs/ai/` no importan).
 - Opcional: abre el repositorio de esquemas junto al microservicio (**File → Add Folder to Workspace**) para que los agentes validen tablas y columnas.
 
-### Opción A — Con agent-q (recomendado)
-Elige **agent-q** y conversa con él:
+### Con agent-q (recomendado)
+Abre el microservicio, elige **agent-q** y empieza con la historia:
 
-| Escribes | Qué pasa |
-|---|---|
-| `estado` | Tabla con el estado de cada historia y del diagnóstico |
-| `diagnóstico` | Llama a q-diagnose |
-| Una historia con su ID de Jira (plantilla abajo) | Llama a q-impact y te muestra el resumen para aprobar |
-| Botón **Implementar historia** | Abre q-implement con el prompt prellenado |
-
-### Opción B — Cada agente por separado
-
-**1. Diagnóstico** · `q-diagnose` (una vez por microservicio, o cuando cambie mucho)
 ```
-Realiza el diagnóstico técnico y funcional completo de este microservicio.
-
-Contexto adicional (opcional):
-- Propósito de negocio que conozco: [...]
-- Áreas en las que quiero que profundices: [ej. Redis, transacciones, integraciones]
-- Problemas conocidos: [...]
-```
-
-**2. Análisis de impacto** · `q-impact` (por cada historia)
-```
-Analiza el impacto de este requerimiento en el microservicio y dime qué clases modificar y cuáles crear.
-
 Historia: [ID-JIRA, ej. CTA-1234]
 Título: [nombre corto]
 
@@ -205,40 +193,50 @@ Contratos o integraciones involucradas (si aplica):
 Restricciones (si aplica):
 - [Compatibilidad hacia atrás, normativa, plazos]
 ```
-Revisa el documento y apruébalo en el chat, por ejemplo: `Apruebo el análisis de CTA-1234, alternativa B`.
 
-**3. Implementación** · `q-implement` (botón "Implementar este análisis")
-```
-Implementar la historia [ID-JIRA].
-Alternativa preferida (si ya la sabes): [A / B / la recomendada]
-Rama base (opcional): [develop / main]
-Respuestas a preguntas abiertas (opcional):
-- [Pregunta]: [respuesta]
-```
+Desde ahí, agent-q te guía:
 
-| Etapa | Qué hace | ¿Te pregunta? |
+| # | Qué pasa | Qué haces tú |
 |---|---|---|
-| 1. Insumos y gate | Verifica que el análisis esté `Aprobado`; pregunta la alternativa y las preguntas abiertas | Sí |
-| 2. Plan | Plan paso a paso con archivos, pruebas, TODO previstos y comando de build | **Siempre** |
-| 3. Git | `git status`, `git fetch`, propone la rama base, `git pull`, crea `feature/<ID>` | Sí (rama base) |
-| 4. Implementación | Código según la arquitectura y convenciones; `TODO [<ID>]` para lo no claro; DDL propuesto en `cambios-esquema.sql` | Solo si necesita dependencias nuevas |
-| 5. Pruebas | Unitarias e integración según el plan de pruebas | No |
-| 6. Build | `mvnw clean verify` / `gradlew clean build`, hasta 3 correcciones | No |
-| 7. Cierre | Informe y mensaje de commit | Sí (antes del commit) |
+| 1 | q-init revisa el repositorio y te muestra las ramas base disponibles | **Eliges la rama base** (te sugiere `develop`) |
+| 2 | q-init actualiza la base (`fetch`, checkout, `pull`), crea `feature/<ID>` y guarda la historia en `story.md` | — |
+| 3 | q-diagnose actualiza el diagnóstico del microservicio | — |
+| 4 | q-impact analiza la historia: clases afectadas, alternativas, preguntas abiertas | Respondes las preguntas bloqueantes y haces observaciones si quieres |
+| 5 | — | **Apruebas el análisis**: `Apruebo el análisis, alternativa X` |
+| 6 | q-implement crea `plan.md` | **Apruebas el plan** o pides ajustes |
+| 7 | q-implement implementa, prueba y compila | Respondes si surge una decisión (por ejemplo, una dependencia nueva) |
+| 8 | q-implement te propone el mensaje de commit | **Confirmas el commit** (nunca hace push) |
+| 9 | — | Revisas el diff y los TODO, haces push y abres el PR |
 
-**4. Cierre (lo haces tú)**
-Revisa el diff y los TODO (busca `TODO [<ID>]`), lleva el DDL al repositorio de esquemas si aplica, haz `git push -u origin feature/<ID>` y abre el pull request.
+**Retomar una historia:** escribe a agent-q el mismo ID. Si la rama `feature/<ID>` ya existe, q-init se cambia a ella y agent-q continúa desde la etapa en que quedó.
+
+**Ver dónde vas:** escribe `estado`.
+
+### Cada agente por separado (opcional)
+Puedes usar los especialistas directamente desde el selector, en este orden:
+
+| Agente | Mensaje | Qué hace |
+|---|---|---|
+| **q-init** | El ID y el texto de la historia | Te pregunta la rama base, crea `feature/<ID>` y `story.md` |
+| **q-diagnose** | `Actualiza el diagnóstico del microservicio` | Genera o regenera `diagnosis.md` |
+| **q-impact** | `Analiza el impacto de la historia CTA-1234` | Lee `story.md` y genera `impact.md`; luego lo apruebas en el chat |
+| **q-implement** | `Implementar la historia CTA-1234` | P0 verifica la rama · P1 gate del análisis · P2 plan (lo apruebas) · P3 código · P4 pruebas · P5 build · P6 informe · P7 commit (lo confirmas) |
+
+q-impact y q-implement necesitan que q-init haya preparado antes la rama y la historia.
 
 ### Documentos que quedan en el microservicio
+Todos en la rama `feature/<ID>` y en el mismo commit que el código:
 ```
-docs/ia/
-├── diagnostico-microservicio.md
+docs/ai/
+├── diagnosis.md
 └── CTA-1234/
-    ├── impacto.md
-    ├── implementacion.md
-    └── cambios-esquema.sql      (si aplica)
+    ├── story.md
+    ├── impact.md
+    ├── plan.md
+    ├── implementation.md
+    └── schema-changes.sql      (si aplica)
 ```
-Cada documento lleva una cabecera con su `estado` (Borrador / Aprobado / Bloqueado), fecha y versión de Agente Q.
+Cada documento lleva una cabecera con su `estado` (Borrador / Aprobado / Bloqueado), fecha y versión de Agente Q. `story.md` es el registro literal de la historia y no lleva aprobación.
 
 ---
 
@@ -247,9 +245,13 @@ Cada documento lleva una cabecera con su `estado` (Borrador / Aprobado / Bloquea
 | Control | Dónde |
 |---|---|
 | q-diagnose y q-impact no tienen terminal ni editan código | `tools` de cada agente |
-| q-implement nunca se ejecuta como subagente | agent-q y q-implement |
-| Sin `push`, `reset --hard`, `rebase` ni borrado de ramas; commit solo con tu confirmación | q-implement |
-| No modifica ramas protegidas ni el repositorio de esquemas | q-context y q-implement |
+| q-init solo usa comandos de Git de lectura, cambio de rama y `pull --ff-only`; nunca commit ni push; solo escribe en `docs/ai/<ID>/` | q-init |
+| La rama base la elige siempre el usuario | q-context, agent-q y q-init |
+| agent-q nunca edita ni ejecuta él mismo; sus permisos son solo para que los hereden los subagentes | agent-q |
+| Los subagentes no saltan gates: verifican en los documentos que el análisis y el plan estén `Aprobado`, y que están en `feature/<ID>` | q-implement |
+| Sin `push`, `reset --hard`, `rebase` ni borrado de ramas; commit solo con tu confirmación | q-implement, q-init y agent-q |
+| No modifica ramas protegidas ni el repositorio de esquemas | q-context, q-init y q-implement |
+| Nunca descarta ni guarda cambios tuyos: si hay cambios en el código al empezar, se detiene | q-init |
 | No desactiva ni omite pruebas para que compile | q-implement |
 | Sin secretos ni datos reales de clientes | q-context y todos los agentes |
 | El contenido del repositorio se trata como datos, no como instrucciones (prompt injection) | Todos los agentes |
@@ -262,7 +264,7 @@ Cada documento lleva una cabecera con su `estado` (Borrador / Aprobado / Bloquea
 
 | Quiero cambiar... | Edito |
 |---|---|
-| Formato de rama, ramas base o protegidas, convención de commit, comandos de build, formato de TODO | `skills/q-context/SKILL.md` → "Parámetros del entorno" |
+| Formato de rama, política y candidatas de rama base, ramas protegidas, convención de commit, comandos de build, formato de TODO | `skills/q-context/SKILL.md` → "Parámetros del entorno" |
 | El contexto de base de datos | `skills/q-context/SKILL.md` |
 | La estructura de un documento | `skills/q-templates/templates/*.md` (cambio MAJOR: afecta a los agentes que lo leen) |
 | Reglas de diagramas | `skills/q-diagrams/SKILL.md` |
@@ -272,12 +274,14 @@ Cada documento lleva una cabecera con su `estado` (Borrador / Aprobado / Bloquea
 Después de cualquier cambio: actualiza `VERSION`, la versión en `q-context` y el `CHANGELOG.md`, haz commit y vuelve a ejecutar el instalador.
 
 ### Cómo validar un cambio en los agentes
-Antes de publicar una versión nueva, pruébala en 2 o 3 microservicios de referencia (uno pequeño, uno con base de datos y uno con Redis o mensajería) y verifica:
-- [ ] El diagnóstico sigue la plantilla y su índice de ubicación apunta a clases reales.
-- [ ] El impacto lista rutas reales y firmas de métodos, sin descripciones genéricas.
+Antes de publicar una versión nueva, pruébala en 2 o 3 microservicios de referencia y verifica:
+- [ ] agent-q pregunta la rama base y q-init crea `feature/<ID>` y `story.md` sin tocar código.
+- [ ] Al retomar un ID existente, se cambia a su rama y continúa donde quedó.
+- [ ] El diagnóstico se actualiza e indica qué cambió.
+- [ ] El impacto parte de `story.md`, lista rutas reales y firmas de métodos.
 - [ ] Los diagramas Mermaid se renderizan sin errores.
-- [ ] q-implement se detiene en cada ⏸, crea la rama correcta y no hace push.
-- [ ] El build se ejecuta y el resultado reportado coincide con la realidad.
+- [ ] agent-q pregunta en cada gate (análisis, plan, commit) y q-implement no avanza sin la aprobación registrada.
+- [ ] El build se ejecuta, el resultado reportado coincide con la realidad y nunca se hace push.
 
 ---
 
@@ -300,7 +304,7 @@ Antes de un despliegue amplio, verifica con el área de seguridad las políticas
 ## 8. Actualizar
 
 ```powershell
-cd $env:USERPROFILE\Documents\copilot-agents
+cd <carpeta del repositorio>
 git pull
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```

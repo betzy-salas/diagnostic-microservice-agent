@@ -8,7 +8,8 @@ fecha-aprobacion:
 alternativa-elegida:
 fecha: <AAAA-MM-DD>
 version-kit: <versión>
-diagnostico-base: docs/ia/diagnostico-microservicio.md
+historia-fuente: docs/ai/<ID-JIRA>/story.md
+diagnostico-base: docs/ai/diagnosis.md
 ---
 
 # Análisis de impacto <ID-JIRA> — <título>
