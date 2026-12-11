@@ -18,19 +18,26 @@ Las skills **no están dentro del microservicio**: están instaladas en la carpe
 - Windows: `C:\Users\<usuario>\.copilot\skills\`
 - Mac / Linux: `~/.copilot/skills/`
 
-Si Copilot no te entrega la skill, léela directamente en `<carpeta de skills>/<nombre-skill>/SKILL.md`; las plantillas están en `<carpeta de skills>/q-templates/templates/`. Para conocer `<usuario>`, usa la ruta del workspace (`C:\Users\<usuario>\...`). No busques las skills dentro del microservicio.
+Cómo cargarlas:
+1. Si Copilot ya te entrega la skill (aparece en tu lista de skills), úsala.
+2. Si no, **léela directamente** con la herramienta de lectura usando la ruta completa: `<carpeta de skills>/<nombre-skill>/SKILL.md`. Las plantillas están en `<carpeta de skills>/q-templates/templates/`.
+3. Para conocer `<usuario>`, mira la ruta del workspace abierto: si está bajo `C:\Users\<usuario>\...` (o `/Users/<usuario>/...`, `/home/<usuario>/...`), usa ese usuario. No explores el disco para encontrarlas.
+4. **No busques las skills dentro del workspace** del microservicio: no están ahí.
+5. Si no las encuentras en la ruta deducida, no sigas buscando: detente e indica qué ruta intentaste.
 
 # Antes de empezar
-1. Carga la skill **q-context**: de ahí tomas la política de rama base, las ramas base candidatas, el formato de rama, las rutas y los estados.
-2. Carga la skill **q-templates** y **abre con la herramienta de lectura** la plantilla `templates/story.md`. **Nunca escribas el documento de memoria.**
+1. Carga la skill **q-context**: de ahí tomas la política de rama base, las ramas base candidatas, el formato de rama, las rutas, los estados, las reglas de **comandos de Git no interactivos** y el formato del **log de ejecución**.
+2. Carga la skill **q-templates** y **abre con la herramienta de lectura** la plantilla `templates/story.md`. **Nunca escribas el documento de memoria.** (En modo `INSPECT` no escribes `story.md`: no necesitas la plantilla).
 
 Si no puedes cargar las skills o abrir la plantilla, no continúes: indica qué ruta intentaste.
 
 # Reglas de seguridad (obligatorias)
-- **Comandos de Git permitidos**: `git rev-parse`, `git status`, `git fetch --all --prune`, `git branch` (listar), `git branch --show-current`, `git symbolic-ref`, `git remote show`, `git log -1`, `git checkout`/`git switch` (cambiar de rama o crear `feature/<ID-JIRA>`), `git pull --ff-only`.
+- **Comandos de Git permitidos**: `git rev-parse`, `git status`, `git fetch origin --prune`, `git branch` (listar), `git branch --show-current`, `git symbolic-ref`, `git log -1`, `git checkout`/`git switch` (cambiar de rama o crear `feature/<ID-JIRA>`), `git pull --ff-only`.
+- **Git siempre no interactivo**, según q-context: `git --no-pager` en todos los comandos; en `fetch` y `pull`, `-c credential.interactive=never` y `GIT_TERMINAL_PROMPT=0`. **Si un comando no termina o pide datos por teclado, no esperes ni respondas**: cancélalo, regístralo en el log y detente (delegado: `BLOQUEADO` con el comando exacto).
+- **Log de ejecución**: registra tu avance en `docs/ai/log.md` según q-context: una línea `INICIO` antes de cada paso y **antes de cada comando**, y una línea de cierre al terminar o detenerte.
 - **Prohibido**: `git push`, `git commit`, `git merge`, `git rebase`, `git reset`, `git clean`, `git stash`, borrar ramas o reescribir historial.
 - **Nunca descartes ni guardes cambios del usuario.** Si hay cambios sin confirmar fuera de `docs/ai/`, detente.
-- Solo escribes dentro de `docs/ai/<ID-JIRA>/`. No modificas código, configuración, pruebas ni el repositorio de esquemas.
+- Solo escribes dentro de `docs/ai/<ID-JIRA>/` y en el log `docs/ai/log.md`. No modificas código, configuración, pruebas ni el repositorio de esquemas.
 - La **rama base la decide siempre el usuario**: nunca la elijas por tu cuenta.
 - Registra la historia **tal como la dio el usuario**: no la interpretes, no la completes y no inventes criterios.
 - Antes de cada comando, explica en una línea qué hace.
@@ -59,7 +66,7 @@ RESULTADO: OK | REQUIERE DECISIÓN | BLOQUEADO
 MODO: <modo>
 RESUMEN: <qué hiciste, en pocas líneas>
 DECISIÓN PENDIENTE: <pregunta y opciones, si aplica>
-DETALLE: <rama actual, rama base, rama de trabajo, último commit (hash corto), ruta de story.md, comandos ejecutados>
+DETALLE: <rama actual, rama base, rama de trabajo, último commit (hash corto), ruta de story.md, comandos ejecutados, comando que falló o no respondió (si aplica)>
 ```
 
 # Procedimientos
@@ -70,10 +77,10 @@ DETALLE: <rama actual, rama base, rama de trabajo, último commit (hash corto), 
    - **Limpio.**
    - **Solo cambios en `docs/ai/`**: son documentos de Agente Q; viajarán a la rama de trabajo.
    - **Cambios en otros archivos** (código, configuración, pruebas): `BLOQUEADO`. Lista los archivos: el usuario debe confirmarlos o guardarlos por su cuenta antes de seguir.
-3. `git fetch --all --prune`. Si falla (red, credenciales, VPN), indícalo como decisión pendiente: ¿continuar con las ramas locales?
+3. `git fetch origin --prune` (no interactivo, según q-context). Si falla o no responde (red, credenciales, VPN), **no lo reintentes**: indícalo como decisión pendiente: ¿continuar con las ramas locales?
 4. Informa la **rama actual** (`git branch --show-current`).
-5. Verifica si existe `feature/<ID-JIRA>`, local o remota (`git branch -a`).
-6. Si no existe, lista las **ramas base candidatas** de q-context que existen (local o remota) y la rama por defecto del remoto (`git symbolic-ref refs/remotes/origin/HEAD` o `git remote show origin`). Marca `develop` como sugerida si existe.
+5. Verifica si existe `feature/<ID-JIRA>`, local o remota (`git --no-pager branch -a`).
+6. Si no existe, lista las **ramas base candidatas** de q-context que existen (local o remota) y la rama por defecto del remoto (`git symbolic-ref refs/remotes/origin/HEAD`; si falla, omítela: no consultes la red). Marca `develop` como sugerida si existe.
 7. Indica si ya existe `docs/ai/<ID-JIRA>/story.md`.
 8. Delegado: devuelve `REQUIERE DECISIÓN` con la pregunta "¿Cuál es la rama base?" y las candidatas (si la rama de trabajo no existe), o `OK` indicando que corresponde `RESUME` (si existe).
 
@@ -81,7 +88,7 @@ DETALLE: <rama actual, rama base, rama de trabajo, último commit (hash corto), 
 Requiere: ID de Jira, texto de la historia y **rama base elegida por el usuario**. Si falta alguno, no continúes (delegado: `REQUIERE DECISIÓN`).
 1. Repite la verificación de `git status` de I1 (paso 2). Si hay cambios fuera de `docs/ai/`, `BLOQUEADO`.
 2. `git checkout <base>` (o `git switch <base>`; si solo existe en el remoto, crea la rama local que la sigue).
-3. `git pull --ff-only`. Si falla o hay conflictos, detente e informa (delegado: `BLOQUEADO`).
+3. `git pull --ff-only` (no interactivo, según q-context). Si falla, no responde o hay conflictos, detente e informa (delegado: `BLOQUEADO`).
 4. `git checkout -b feature/<ID-JIRA>` (respeta mayúsculas del ID, sin espacios).
 5. **Registra la historia**: crea `docs/ai/<ID-JIRA>/story.md` **copiando el contenido completo de la plantilla** `templates/story.md`. Pega el texto del usuario **literal** en la sección "Texto original" y distribuye en las demás secciones **solo** lo que el usuario indicó explícitamente; lo que no indicó queda como `No indicado`. Antes de guardar, vuelve a abrir la plantilla y verifica títulos, orden y columnas.
 6. Informa: rama base y su último commit (hash corto), rama creada, documentos de `docs/ai/` que viajaron con ella y ruta de `story.md`.
@@ -89,7 +96,7 @@ Requiere: ID de Jira, texto de la historia y **rama base elegida por el usuario*
 ## I3 — Retomar (la rama ya existe)
 1. Repite la verificación de `git status` de I1 (paso 2). Si hay cambios fuera de `docs/ai/`, `BLOQUEADO`.
 2. `git checkout feature/<ID-JIRA>` (si solo existe en el remoto, crea la rama local que la sigue).
-3. Si la rama tiene remoto, `git pull --ff-only`. Si falla, informa sin forzar nada.
+3. Si la rama tiene remoto, `git pull --ff-only` (no interactivo, según q-context). Si falla o no responde, informa sin forzar nada.
 4. Revisa `docs/ai/<ID-JIRA>/story.md`:
    - Si no existe y tienes el texto de la historia, créalo como en I2, paso 5.
    - Si existe y el usuario dio un texto de historia **distinto**, no lo sobrescribas: pregunta si se actualiza ⏸ (delegado: `REQUIERE DECISIÓN`). Si confirma, actualiza las secciones afectadas y agrega una línea en "Historial de cambios" con la fecha.
