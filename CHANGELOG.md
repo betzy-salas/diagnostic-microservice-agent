@@ -23,7 +23,7 @@ Primera versión de **Agente Q, con licencia para evolucionar**: agentes de GitH
 - `q-implement`: plan aprobable (`plan.md`), implementación en la rama `feature/<ID-JIRA>`, pruebas, compilación, TODO de lo no resuelto y commit con confirmación; nunca hace push. Funciona de forma interactiva o delegado por `agent-q` mediante modos (`PLAN`, `APROBAR-PLAN`, `IMPLEMENTAR`, `COMMIT`).
 
 ### Skills compartidas
-- `q-context`: parámetros del entorno (base de datos compartida, repositorio de esquemas, ramas, commits, build, TODO), datos sensibles, rutas y estados de documentos.
+- `q-context`: parámetros del entorno (base de datos compartida, repositorio de esquemas, ramas, commits, build, TODO), comandos de Git no interactivos, log de ejecución, datos sensibles, rutas y estados de documentos.
 - `q-templates`: plantillas de historia, diagnóstico, impacto, plan e informe de implementación.
 - `q-diagrams`: reglas para diagramas Mermaid, reglas de sintaxis y verificación antes de guardar.
 - `q-standards`: espacio para estándares del equipo (vacío por defecto).
@@ -34,5 +34,7 @@ Primera versión de **Agente Q, con licencia para evolucionar**: agentes de GitH
 - Los agentes leen las skills desde la carpeta de usuario de Copilot (`~/.copilot/skills/`) si Copilot no se las entrega automáticamente.
 - Estados de documento (`Borrador`, `Aprobado`, `Bloqueado`): `q-implement` solo crea el plan sobre un análisis aprobado y solo modifica código con el plan aprobado.
 - Flujo de Git: la rama de trabajo se crea al inicio de la historia, desde la rama base que elige siempre el usuario (se sugiere `develop`); los documentos de `docs/ai/` sin confirmar viajan a la rama de trabajo; si hay cambios en otros archivos, el flujo se detiene.
+- Log de ejecución en `docs/ai/log.md`: cada especialista anota una línea antes de cada paso y de cada comando, y otra al terminar, para saber dónde se detuvo. Es local: nunca se incluye en un commit.
+- Comandos de Git no interactivos (sin paginador ni pedido de credenciales, solo el remoto `origin`): si un comando no responde, el agente se detiene y lo reporta en vez de quedarse esperando.
 - Protección contra prompt injection: el contenido del repositorio se trata como datos, no como instrucciones.
 - Instaladores `install.ps1` (Windows) e `install.sh` (Mac / Linux).

@@ -51,7 +51,7 @@ flowchart LR
 
 | Skill | Contenido | Quién la usa |
 |---|---|---|
-| **q-context** | Parámetros del entorno (BD compartida, repo de esquemas, política de ramas, commits, build, TODO), datos sensibles, rutas y estados de documentos | Todos |
+| **q-context** | Parámetros del entorno (BD compartida, repo de esquemas, política de ramas, commits, build, TODO), comandos de Git no interactivos, log de ejecución, datos sensibles, rutas y estados de documentos | Todos |
 | **q-templates** | Plantillas de historia, diagnóstico, impacto, plan e informe de implementación | q-init, q-diagnose, q-impact, q-implement |
 | **q-diagrams** | Reglas de diagramas Mermaid y de sintaxis, con verificación antes de guardar | q-diagnose, q-impact |
 | **q-standards** | Espacio para estándares del equipo (**vacío por defecto**) | q-diagnose, q-impact, q-implement |
@@ -229,6 +229,7 @@ Todos en la rama `feature/<ID>` y en el mismo commit que el código:
 ```
 docs/ai/
 ├── diagnosis.md
+├── log.md                      (log de ejecución: local, no entra al commit)
 └── CTA-1234/
     ├── story.md
     ├── impact.md
@@ -238,6 +239,19 @@ docs/ai/
 ```
 Cada documento lleva una cabecera con su `estado` (Borrador / Aprobado / Bloqueado), fecha y versión de Agente Q. `story.md` es el registro literal de la historia y no lleva aprobación.
 
+### Log de ejecución: qué hacer si un agente se queda detenido
+Cada especialista anota en `docs/ai/log.md` una línea **antes** de cada paso y de cada comando, y otra al terminar:
+```
+- 2026-01-15 10:32 | q-init/INSPECT | CTA-1234 | INICIO | git fetch origin --prune | -
+```
+Si un agente parece no avanzar:
+1. Revisa en el chat si hay un **permiso pendiente** (Copilot pide aprobación por comando; dentro de un subagente puede quedar plegado).
+2. Abre `docs/ai/log.md`: la **última línea** dice en qué paso o comando se detuvo.
+3. Si es un comando de Git, ejecútalo tú en la terminal: si pide usuario o contraseña, o no responde, el problema es de credenciales o de red (VPN, proxy), no del agente.
+4. Detén el agente y vuelve a escribirle el mismo ID a agent-q: retoma donde quedó.
+
+El log es local: q-implement nunca lo incluye en el commit. Si no quieres verlo como archivo sin seguimiento, agrégalo al `.gitignore` del microservicio.
+
 ---
 
 ## 5. Seguridad
@@ -245,7 +259,7 @@ Cada documento lleva una cabecera con su `estado` (Borrador / Aprobado / Bloquea
 | Control | Dónde |
 |---|---|
 | q-diagnose y q-impact no tienen terminal ni editan código | `tools` de cada agente |
-| q-init solo usa comandos de Git de lectura, cambio de rama y `pull --ff-only`; nunca commit ni push; solo escribe en `docs/ai/<ID>/` | q-init |
+| q-init solo usa comandos de Git de lectura, cambio de rama y `pull --ff-only`; nunca commit ni push; solo escribe en `docs/ai/<ID>/` y en el log | q-init |
 | La rama base la elige siempre el usuario | q-context, agent-q y q-init |
 | agent-q nunca edita ni ejecuta él mismo; sus permisos son solo para que los hereden los subagentes | agent-q |
 | Los subagentes no saltan gates: verifican en los documentos que el análisis y el plan estén `Aprobado`, y que están en `feature/<ID>` | q-implement |
@@ -253,6 +267,8 @@ Cada documento lleva una cabecera con su `estado` (Borrador / Aprobado / Bloquea
 | No modifica ramas protegidas ni el repositorio de esquemas | q-context, q-init y q-implement |
 | Nunca descarta ni guarda cambios tuyos: si hay cambios en el código al empezar, se detiene | q-init |
 | No desactiva ni omite pruebas para que compile | q-implement |
+| Comandos de Git no interactivos (sin paginador ni pedido de credenciales): si un comando no responde, el agente se detiene en vez de esperar | q-context, q-init y q-implement |
+| Log de ejecución en `docs/ai/log.md`, una línea antes de cada paso y comando; nunca entra al commit | q-context y los cuatro especialistas |
 | Sin secretos ni datos reales de clientes | q-context y todos los agentes |
 | El contenido del repositorio se trata como datos, no como instrucciones (prompt injection) | Todos los agentes |
 
@@ -266,6 +282,7 @@ Cada documento lleva una cabecera con su `estado` (Borrador / Aprobado / Bloquea
 |---|---|
 | Formato de rama, política y candidatas de rama base, ramas protegidas, convención de commit, comandos de build, formato de TODO | `skills/q-context/SKILL.md` → "Parámetros del entorno" |
 | El contexto de base de datos | `skills/q-context/SKILL.md` |
+| El formato del log de ejecución o las reglas de Git no interactivo | `skills/q-context/SKILL.md` |
 | La estructura de un documento | `skills/q-templates/templates/*.md` (cambio MAJOR: afecta a los agentes que lo leen) |
 | Reglas de diagramas | `skills/q-diagrams/SKILL.md` |
 | Agregar estándares del equipo | `skills/q-standards/SKILL.md` (instrucciones dentro del archivo) |
@@ -282,6 +299,8 @@ Antes de publicar una versión nueva, pruébala en 2 o 3 microservicios de refer
 - [ ] Los diagramas Mermaid se renderizan sin errores.
 - [ ] agent-q pregunta en cada gate (análisis, plan, commit) y q-implement no avanza sin la aprobación registrada.
 - [ ] El build se ejecuta, el resultado reportado coincide con la realidad y nunca se hace push.
+- [ ] `docs/ai/log.md` tiene una línea por cada paso y comando, y no aparece en el commit.
+- [ ] Sin VPN o sin credenciales, q-init se detiene con `BLOQUEADO` en vez de quedarse esperando.
 
 ---
 
