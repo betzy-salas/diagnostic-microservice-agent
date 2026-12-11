@@ -41,8 +41,8 @@ Flujo "la historia primero". El usuario le da a `agent-q` el ID de Jira y el tex
 - Nombres de agentes, skills, plantillas y artefactos en **inglés**; el contenido de instrucciones y documentos en **español**.
 - La rama base siempre se pregunta (se sugiere `develop`). Push solo lo hace la persona.
 - Contexto del entorno: base de datos compartida, esquemas en otro repositorio (la falta de migraciones no es un hallazgo; los cambios de BD solo se proponen).
-- Log de ejecución en `docs/ai/log.md` (formato en `q-context`): lo escriben los cuatro especialistas, una línea antes de cada paso y comando; es local y nunca entra a un commit. `agent-q` solo lo lee.
-- Los comandos de Git son siempre no interactivos (reglas en `q-context`): un subagente no puede responder a la terminal.
+- Log de ejecución en `docs/ai/log.md` (formato en `q-context`): cada especialista escribe solo dos líneas por ejecución (arranque y fin); es local y nunca entra a un commit. `agent-q` solo lo lee. No volver a un log por paso o por comando: cada escritura es una operación más que puede frenar al agente.
+- Los comandos de Git usan `--no-pager` y solo el remoto `origin` (reglas en `q-context`). No se usan `credential.interactive` ni `GIT_TERMINAL_PROMPT`: el `pull` normal funciona en el entorno real.
 - La versión se mantiene en **1.0.0** y el CHANGELOG describe una sola primera versión, hasta que la dueña decida publicar otra.
 
 ## Hechos verificados en el entorno real (VS Code del banco)
@@ -53,6 +53,10 @@ Flujo "la historia primero". El usuario le da a `agent-q` el ID de Jira y el tex
 - La herramienta de escritura crea las carpetas que faltan: los agentes escriben directo en la ruta final.
 - Los modelos tienden a escribir documentos "de memoria" y a romper la sintaxis Mermaid; por eso existen las reglas de copiar la plantilla y de verificar los diagramas.
 - **Observado el 2026-12-10:** `q-init` invocado por `agent-q` se quedó 15 minutos sin hacer nada visible. Causa no confirmada (hipótesis: un comando de Git esperando credenciales o un paginador, o un permiso de comando pendiente). A raíz de eso se agregaron el log de ejecución y las reglas de Git no interactivo, **aún sin probar en VS Code**.
+- **Observado el 2026-12-10 (con el log ya instalado):** `q-init` completó `INSPECT` y dejó su línea de cierre en `docs/ai/log.md`, pero en `PREPARE` se colgó sin escribir ninguna línea, tanto delegado por `agent-q` como usado directamente. El microservicio seguía en `develop` y sin `story.md`. Causa no confirmada (hipótesis: lectura de la plantilla fuera del workspace, `git pull` sin respuesta, o la terminal de VS Code no avisa el fin del comando). Por eso cada especialista escribe ahora una línea de arranque antes de cargar skills.
+- **Observado el 2026-12-10:** en un reintento, `agent-q` intentó crear `story.md` él mismo (lo reconoció en el chat) y la creación del archivo falló; el error exacto no se registró. Confirma el riesgo de que `agent-q` tenga `edit` y `execute`: la regla de no usarlos no basta por sí sola. Se reforzó la regla en `agent-q`; **sin probar**.
+- **Verificado el 2026-12-10 con `q-init` usado directamente:** la terminal ejecuta `git --no-pager status` y `git --no-pager pull --ff-only` sin colgarse, y lee `templates/story.md` desde `.copilot\skills` fuera del workspace.
+- **Verificado el 2026-12-10 con el modo Agent estándar de Copilot:** crea `docs/ai/<carpeta nueva>/story.md` sin error ni aprobación previa. Conclusión: las capacidades funcionan; los cuelgues vienen de las instrucciones o de la delegación, no del entorno.
 
 ## Reglas para trabajar en este repo
 
@@ -70,7 +74,7 @@ Flujo "la historia primero". El usuario le da a `agent-q` el ID de Jira y el tex
 
 ## Pendientes
 
-1. Probar en VS Code el flujo nuevo con `q-init` y registrar observaciones: confirmar con `docs/ai/log.md` dónde se detenía, y si `credential.interactive=never` y `GIT_TERMINAL_PROMPT=0` evitan que se cuelgue.
+1. Probar en VS Code el flujo con `q-init` tras simplificar el log (dos líneas por ejecución) y las reglas de Git: primero `q-init` directo, luego delegado por `agent-q`. Confirmar que `agent-q` no hace el trabajo de un especialista.
 2. Aligerar las plantillas de diagnóstico, impacto y plan: el equipo las encuentra densas. Esperar a que el equipo diga qué secciones usa.
 3. Script de pruebas estáticas del kit (las verificaciones de arriba), para correr en cada commit.
 4. Evals de comportamiento con un microservicio y historias de referencia, si se puede ejecutar Copilot desde la línea de comandos.

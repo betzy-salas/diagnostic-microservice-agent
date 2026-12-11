@@ -33,39 +33,36 @@ Este archivo es la **única fuente** del contexto del entorno. Si el kit se usa 
 | Formato de TODO | `// TODO [<ID-JIRA>]: <qué falta y qué se necesita>` |
 | Cambios sin confirmar al iniciar una historia | Si solo están en `docs/ai/` (documentos de Agente Q), se llevan a la rama de trabajo sin preguntar. Si hay cambios en otros archivos, q-init se detiene: el usuario debe resolverlos antes de seguir |
 | Push | **Nunca** lo hace un agente: lo hace la persona después de revisar |
-| Comandos de Git | Siempre **no interactivos** (ver "Comandos de Git no interactivos") |
+| Comandos de Git | Sin paginador y solo contra `origin` (ver "Comandos de Git") |
 | Log de ejecución | `docs/ai/log.md`, local: **nunca se incluye en un commit** (ver "Log de ejecución") |
 
-## Comandos de Git no interactivos
-Un subagente no puede responder preguntas de la terminal: un comando que espera una tecla o una contraseña se queda colgado. Por eso, todo agente que ejecute Git cumple estas reglas:
+## Comandos de Git
+Un subagente no puede responder preguntas de la terminal: un comando que espera una tecla se queda colgado. Todo agente que ejecute Git cumple estas reglas:
 - **Sin paginador**: usa siempre `git --no-pager <comando>` (por ejemplo `git --no-pager branch -a`, `git --no-pager log -1 --oneline`).
-- **Sin pedir credenciales**: en los comandos que usan la red (`fetch`, `pull`) agrega `-c credential.interactive=never` y define la variable de entorno `GIT_TERMINAL_PROMPT=0` con la sintaxis de la terminal (PowerShell: `$env:GIT_TERMINAL_PROMPT=0; git ...`; bash/zsh: `GIT_TERMINAL_PROMPT=0 git ...`). Así, si faltan credenciales, el comando falla de inmediato en vez de esperar.
-- **Solo el remoto `origin`**: `git fetch origin --prune`. No uses `git fetch --all` ni `git remote show origin`.
+- **Solo el remoto `origin`**: `git --no-pager fetch origin --prune`. No uses `git fetch --all` ni `git remote show origin`.
 - **Sin editor**: nunca ejecutes un comando que abra un editor (por ejemplo `git commit` sin `-m`).
-- **Si un comando no termina o pide datos por teclado**: no esperes ni respondas. Cancélalo, regístralo en el log como `ERROR` y detente (interactivo: explícale al usuario qué comando se colgó; delegado: `BLOQUEADO` con el comando exacto). No lo reintentes en bucle.
+- **Si un comando no termina o pide datos por teclado**: no esperes ni respondas. Detente (interactivo: explícale al usuario qué comando se colgó; delegado: `BLOQUEADO` con el comando exacto). No lo reintentes en bucle.
 
 ## Log de ejecución
-Sirve para saber **qué estaba haciendo un agente y dónde se detuvo**. Ruta: `docs/ai/log.md` (un solo archivo por copia de trabajo, para todas las historias).
+Sirve para saber **si un agente arrancó y si terminó**. Ruta: `docs/ai/log.md` (un solo archivo por copia de trabajo, para todas las historias).
 
 Lo escriben q-init, q-diagnose, q-impact y q-implement. agent-q no lo escribe (nunca edita): lo lee.
 
-Formato: una línea por evento, **agregada al final** del archivo.
+Cada ejecución deja **solo dos líneas**, agregadas al final del archivo:
 ```
-- <AAAA-MM-DD HH:MM> | <agente>[/<MODO>] | <ID-JIRA o -> | <EVENTO> | <paso o comando> | <resultado breve>
+- <AAAA-MM-DD HH:MM> | <agente>[/<MODO>] | <ID-JIRA o -> | INICIO | arranque | <qué te pidieron>
+- <AAAA-MM-DD HH:MM> | <agente>[/<MODO>] | <ID-JIRA o -> | <OK | ERROR | BLOQUEADO | DECISIÓN> | fin | <resultado breve; si falló, el paso o comando exacto>
 ```
-- `EVENTO`: `INICIO` (antes de hacer algo), `OK`, `ERROR`, `BLOQUEADO` o `DECISIÓN` (se devuelve una decisión pendiente).
-- Ejemplo: `- 2026-01-15 10:32 | q-init/INSPECT | CTA-1234 | INICIO | git fetch origin --prune | -`
 
 Reglas:
+- La línea de **arranque** es lo primero que hace el agente, antes de cargar skills o plantillas. La de **fin**, lo último, antes de responder.
 - Si el archivo no existe, créalo con el título `# Log de ejecución — Agente Q` y agrega tu línea.
 - **Solo agregas líneas al final.** Nunca borres ni reescribas líneas anteriores.
-- Escribe la línea `INICIO` **antes** de cada paso de tu procedimiento y **antes de cada comando de terminal** (con el comando exacto). Así, si te detienes, la última línea dice dónde. No hace falta una línea `OK` por cada comando: la siguiente línea `INICIO` indica que el anterior terminó.
-- Al terminar (o al detenerte), escribe una línea de cierre con `OK`, `ERROR`, `BLOQUEADO` o `DECISIÓN` y el resultado en pocas palabras.
-- Si un comando falla, escribe una línea `ERROR` con el mensaje resumido en una línea.
-- Fecha y hora: úsalas solo si las conoces (por la terminal o el contexto). **No las inventes**: si no las conoces, escribe solo la fecha o `-`.
-- Una línea por evento: no copies salidas completas de comandos, ni datos sensibles, secretos o el texto de la historia.
+- **No escribas líneas intermedias** (por paso o por comando): cada escritura es una operación más que puede frenar el trabajo.
+- Fecha y hora: úsalas solo si las conoces. **No las inventes**: si no las conoces, escribe solo la fecha o `-`.
+- Sin datos sensibles, secretos, salidas completas de comandos ni el texto de la historia.
 - El log **nunca se incluye en un commit** y sus cambios no cuentan como cambios del usuario.
-- El log no debe frenar el trabajo: si no puedes escribirlo, continúa y dilo en tu respuesta final.
+- Si no puedes escribir el log, continúa y dilo en tu respuesta final.
 
 ## Base de datos compartida
 - Varios microservicios comparten la misma base de datos.
