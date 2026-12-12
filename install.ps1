@@ -50,6 +50,12 @@ Write-Host 'Agente Q - con licencia para evolucionar'
 Write-Host "Kit: $KitDir"
 Write-Host "Versión: $Version"
 
+# Agentes retirados del kit: se eliminan si quedaron de una instalación anterior.
+foreach ($old in @('q-init.agent.md')) {
+    $target = Join-Path $AgentsDir $old
+    if (Test-Path $target) { Remove-Item $target -Force; Write-Host "Eliminado agente retirado: $old" }
+}
+
 Write-Host "Instalando agentes en $AgentsDir..."
 foreach ($f in $KitAgents) {
     Copy-Item $f.FullName -Destination $AgentsDir -Force

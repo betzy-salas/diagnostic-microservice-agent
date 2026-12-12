@@ -21,20 +21,19 @@ Este archivo es la **única fuente** del contexto del entorno. Si el kit se usa 
 | Esquemas de base de datos | En un repositorio aparte (no en el microservicio) |
 | Gestor de historias | Jira (ID con formato `PROYECTO-123`) |
 | Formato de rama de trabajo | `feature/<ID-JIRA>` |
-| Política de rama base | **Siempre se pregunta al usuario** al iniciar una historia, sugiriendo `develop` si existe (local o remota) y mostrando las demás candidatas. Nunca la elige un agente |
-| Inicio de una historia | La rama `feature/<ID-JIRA>` y el registro de la historia (`story.md`) los prepara **q-init** antes de cualquier diagnóstico o análisis. Si la rama ya existe, se retoma la historia |
+| Política de rama base | La elige el analista (`develop` o `master`). Nunca la elige un agente |
+| Inicio de una historia | **La rama la prepara el analista**, en su terminal, antes de cualquier diagnóstico o análisis: `git checkout <rama base>`, `git pull` y `git checkout -b feature/<ID-JIRA>`. agent-q le muestra los comandos y espera su confirmación. Ningún agente cambia de rama, hace `pull` ni crea ramas. Si la rama ya existe, el analista se cambia a ella y se retoma la historia. La historia (`story.md`) la registra **q-impact** |
 | Diagnóstico | Se actualiza en cada historia contra el código actual de la rama de trabajo |
-| Ramas base candidatas (en orden de preferencia) | `develop`, `development`, `dev`, rama por defecto del remoto |
 | Ramas protegidas (nunca modificar) | `main`, `master`, `develop`, `development`, `dev`, `release/*`, `hotfix/*` |
 | Convención de commit (si el repositorio no tiene otra) | `feat(<ID-JIRA>): <descripción corta>` |
 | Comando de build Maven | `./mvnw clean verify` (Windows: `mvnw.cmd clean verify`) |
 | Comando de build Gradle | `./gradlew clean build` (Windows: `gradlew.bat clean build`) |
 | Máximo de intentos de corrección de build | 3 |
 | Formato de TODO | `// TODO [<ID-JIRA>]: <qué falta y qué se necesita>` |
-| Cambios sin confirmar al iniciar una historia | Si solo están en `docs/ai/` (documentos de Agente Q), se llevan a la rama de trabajo sin preguntar. Si hay cambios en otros archivos, q-init se detiene: el usuario debe resolverlos antes de seguir |
+| Rama base | **Ningún agente crea ni modifica archivos en la rama base**: todos los documentos se escriben estando en `feature/<ID-JIRA>` |
 | Push | **Nunca** lo hace un agente: lo hace la persona después de revisar |
 | Comandos de Git | Sin paginador y solo contra `origin` (ver "Comandos de Git") |
-| Log de ejecución | `docs/ai/log.md`, local: **nunca se incluye en un commit** (ver "Log de ejecución") |
+| Log de ejecución | `docs/ai/log.md`, local: **nunca se incluye en un commit** y **nunca se escribe fuera de `feature/<ID-JIRA>`** (ver "Log de ejecución") |
 
 ## Comandos de Git
 Un subagente no puede responder preguntas de la terminal: un comando que espera una tecla se queda colgado. Todo agente que ejecute Git cumple estas reglas:
@@ -46,7 +45,7 @@ Un subagente no puede responder preguntas de la terminal: un comando que espera 
 ## Log de ejecución
 Sirve para saber **si un agente arrancó y si terminó**. Ruta: `docs/ai/log.md` (un solo archivo por copia de trabajo, para todas las historias).
 
-Lo escriben q-init, q-diagnose, q-impact y q-implement. agent-q no lo escribe (nunca edita): lo lee.
+Lo escriben q-diagnose, q-impact y q-implement. agent-q no lo escribe (nunca edita): lo lee.
 
 Cada ejecución deja **solo dos líneas**, agregadas al final del archivo:
 ```
@@ -55,7 +54,8 @@ Cada ejecución deja **solo dos líneas**, agregadas al final del archivo:
 ```
 
 Reglas:
-- La línea de **arranque** es lo primero que hace el agente, antes de cargar skills o plantillas. La de **fin**, lo último, antes de responder.
+- **Nunca se escribe fuera de la rama `feature/<ID-JIRA>`**: la rama base debe quedar intacta. agent-q no delega en ningún especialista hasta que el analista confirma que ya está en la rama de la historia. q-implement, además, lo escribe después de verificar la rama.
+- La línea de **arranque** se escribe al empezar (en q-implement, después de verificar la rama). La de **fin**, lo último, antes de responder.
 - Si el archivo no existe, créalo con el título `# Log de ejecución — Agente Q` y agrega tu línea.
 - **Solo agregas líneas al final.** Nunca borres ni reescribas líneas anteriores.
 - **No escribas líneas intermedias** (por paso o por comando): cada escritura es una operación más que puede frenar el trabajo.
@@ -81,13 +81,13 @@ Reglas:
 
 | Documento | Ruta | Lo produce | Lo consume |
 |---|---|---|---|
-| Historia | `docs/ai/<ID-JIRA>/story.md` | q-init | q-impact, q-implement |
+| Historia | `docs/ai/<ID-JIRA>/story.md` | q-impact | q-impact, q-implement |
 | Diagnóstico | `docs/ai/diagnosis.md` | q-diagnose | q-impact |
 | Análisis de impacto | `docs/ai/<ID-JIRA>/impact.md` | q-impact | q-implement |
 | Plan de implementación | `docs/ai/<ID-JIRA>/plan.md` | q-implement | q-implement, agent-q |
 | Cambios de esquema propuestos | `docs/ai/<ID-JIRA>/schema-changes.sql` | q-implement | Equipo (repo de esquemas) |
 | Informe de implementación | `docs/ai/<ID-JIRA>/implementation.md` | q-implement | Equipo (pull request) |
-| Log de ejecución (no se versiona) | `docs/ai/log.md` | q-init, q-diagnose, q-impact, q-implement | agent-q, usuario |
+| Log de ejecución (no se versiona) | `docs/ai/log.md` | q-diagnose, q-impact, q-implement | agent-q, usuario |
 
 - Si el requerimiento no tiene ID de Jira, pídelo. Si el usuario no tiene uno, usa `SIN-ID-<nombre-corto>` y avísalo.
 
@@ -99,6 +99,6 @@ Cada documento lleva en su cabecera un campo `estado`:
 
 Reglas:
 - Un agente **nunca** cambia un documento a `Aprobado` por iniciativa propia; solo cuando el usuario lo aprueba explícitamente (en el chat del agente, o en el de agent-q, que lo transmite citando sus palabras), y debe registrarlo.
-- q-impact solo analiza una historia registrada en `story.md`.
+- q-impact registra la historia en `story.md` y solo analiza una historia registrada ahí.
 - q-implement solo trabaja en la rama `feature/<ID-JIRA>`, solo crea el plan sobre un análisis de impacto `Aprobado`, y solo modifica código cuando `plan.md` está `Aprobado`.
 - `story.md` no lleva estado de aprobación: es el registro literal de la historia que dio el usuario.

@@ -42,6 +42,11 @@ echo "Agente Q - con licencia para evolucionar"
 echo "Kit: ${KIT_DIR}"
 echo "Versión: $(cat "${KIT_DIR}/VERSION" 2>/dev/null || echo 'desconocida')"
 
+# Agentes retirados del kit: se eliminan si quedaron de una instalación anterior.
+for old in q-init.agent.md; do
+  if [ -f "${AGENTS_DIR}/${old}" ]; then rm -f "${AGENTS_DIR}/${old}"; echo "Eliminado agente retirado: ${old}"; fi
+done
+
 echo "Instalando agentes en ${AGENTS_DIR}..."
 for f in "${KIT_DIR}"/agents/*.agent.md; do
   cp -f "$f" "${AGENTS_DIR}/"
