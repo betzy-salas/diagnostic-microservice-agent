@@ -16,10 +16,9 @@ Cuando cambies la versión, actualízala también en `VERSION` y en `skills/q-co
 Primera versión de **Agente Q, con licencia para evolucionar**: agentes de GitHub Copilot para evolucionar microservicios Java existentes (Spring Boot o Quarkus). Complementa a Agente 007, que crea microservicios nuevos.
 
 ### Agentes
-- `agent-q`: orquestador. Cada conversación empieza con el ID y el texto de una historia; delega todo el trabajo técnico en los especialistas como subagentes, pregunta la rama base, controla los gates de aprobación (análisis, plan y commit), retoma historias en curso y ofrece el comando `estado`. Tiene permisos de edición y terminal solo para que sus subagentes los hereden; nunca los usa él mismo.
-- `q-init`: prepara el espacio de trabajo de una historia: verifica el repositorio, actualiza la rama base que elige el usuario, crea o retoma `feature/<ID-JIRA>` y registra la historia en `story.md`. No toca código. Modos `INSPECT`, `PREPARE` y `RESUME`.
+- `agent-q`: orquestador. Cada conversación empieza con el ID y el texto de una historia; le muestra al analista los comandos de Git para preparar la rama `feature/<ID-JIRA>` y espera su confirmación, delega todo el trabajo técnico en los especialistas como subagentes, controla los gates de aprobación (análisis, plan y commit), retoma historias en curso y ofrece el comando `estado`. Tiene permisos de edición y terminal solo para que sus subagentes los hereden; nunca los usa él mismo.
 - `q-diagnose`: diagnóstico técnico y funcional del microservicio (solo lectura), actualizado en cada historia, con inventario de datos, hallazgos y diagramas de componentes, clases y secuencia.
-- `q-impact`: análisis de impacto de la historia registrada en `story.md`, a nivel de clase y método (solo lectura), con alternativas, riesgos, plan de pruebas y diagrama de clases del cambio.
+- `q-impact`: registro de la historia en `story.md` y análisis de impacto, a nivel de clase y método (solo lectura), con alternativas, riesgos, plan de pruebas y diagrama de clases del cambio.
 - `q-implement`: plan aprobable (`plan.md`), implementación en la rama `feature/<ID-JIRA>`, pruebas, compilación, TODO de lo no resuelto y commit con confirmación; nunca hace push. Funciona de forma interactiva o delegado por `agent-q` mediante modos (`PLAN`, `APROBAR-PLAN`, `IMPLEMENTAR`, `COMMIT`).
 
 ### Skills compartidas
@@ -33,8 +32,8 @@ Primera versión de **Agente Q, con licencia para evolucionar**: agentes de GitH
 - Cada documento se crea copiando su plantilla y, antes de guardarlo, se verifica contra ella (títulos, orden y columnas).
 - Los agentes leen las skills desde la carpeta de usuario de Copilot (`~/.copilot/skills/`) si Copilot no se las entrega automáticamente.
 - Estados de documento (`Borrador`, `Aprobado`, `Bloqueado`): `q-implement` solo crea el plan sobre un análisis aprobado y solo modifica código con el plan aprobado.
-- Flujo de Git: la rama de trabajo se crea al inicio de la historia, desde la rama base que elige siempre el usuario (se sugiere `develop`); los documentos de `docs/ai/` sin confirmar viajan a la rama de trabajo; si hay cambios en otros archivos, el flujo se detiene.
-- Log de ejecución en `docs/ai/log.md`: cada especialista deja una línea al empezar y otra al terminar, para saber si arrancó y si terminó. Es local: nunca se incluye en un commit.
+- Flujo de Git: la rama de trabajo la crea el analista al inicio de la historia, con los comandos que le muestra `agent-q` (`git checkout develop` o `master`, `git pull`, `git checkout -b feature/<ID-JIRA>`); ningún agente cambia de rama ni crea ramas.
+- Log de ejecución en `docs/ai/log.md`: cada especialista deja una línea al empezar y otra al terminar, para saber si arrancó y si terminó. Es local: nunca se incluye en un commit, y nunca se escribe fuera de la rama `feature/<ID-JIRA>` (la rama base queda intacta).
 - Comandos de Git sin paginador y solo contra el remoto `origin`: si un comando no responde, el agente se detiene y lo reporta en vez de quedarse esperando.
 - Protección contra prompt injection: el contenido del repositorio se trata como datos, no como instrucciones.
 - Instaladores `install.ps1` (Windows) e `install.sh` (Mac / Linux).
