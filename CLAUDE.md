@@ -43,7 +43,7 @@ Flujo "la historia primero". El usuario le da a `agent-q` el ID de Jira y el tex
 - **Ningún agente crea ni modifica archivos en la rama base.** `agent-q` no delega hasta que el analista confirma que está en `feature/<ID-JIRA>`, y `q-implement` lo verifica en P0. `q-diagnose` y `q-impact` no tienen terminal: dependen de esa confirmación.
 - **`agent-q` solo orquesta.** No ejecuta comandos ni crea documentos de los especialistas, aunque uno falle. El flujo tampoco debe obligar al usuario a elegir otro agente a mano.
 - Contexto del entorno: base de datos compartida, esquemas en otro repositorio (la falta de migraciones no es un hallazgo; los cambios de BD solo se proponen).
-- Log de ejecución en `docs/ai/log.md` (formato en `q-context`): cada especialista escribe solo dos líneas por ejecución (arranque y fin); es local y nunca entra a un commit. `agent-q` solo lo lee. No usar un log por paso o por comando: cada escritura es una operación más que puede frenar al agente.
+- Log de ejecución en `docs/ai/log.md` (formato en `q-context`): solo lo escribe `q-implement` (dos líneas por ejecución: arranque y fin); es local y nunca entra a un commit. **`q-diagnose` y `q-impact` no escriben log**: no tienen terminal y su primera escritura debe ser su documento, creado con la herramienta de creación de archivos (que crea las carpetas). Agregar una línea a un archivo que no existe no crea la carpeta y los deja bloqueados. `agent-q` solo lo lee. No usar un log por paso o por comando: cada escritura es una operación más que puede frenar al agente.
 - Los comandos de Git usan `--no-pager` y solo el remoto `origin` (reglas en `q-context`).
 - La versión es **1.0.0** y el CHANGELOG describe una sola primera versión, hasta que la dueña decida publicar otra.
 

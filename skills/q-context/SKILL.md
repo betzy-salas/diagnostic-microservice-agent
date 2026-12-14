@@ -43,9 +43,9 @@ Un subagente no puede responder preguntas de la terminal: un comando que espera 
 - **Si un comando no termina o pide datos por teclado**: no esperes ni respondas. Detente (interactivo: explícale al usuario qué comando se colgó; delegado: `BLOQUEADO` con el comando exacto). No lo reintentes en bucle.
 
 ## Log de ejecución
-Sirve para saber **si un agente arrancó y si terminó**. Ruta: `docs/ai/log.md` (un solo archivo por copia de trabajo, para todas las historias).
+Sirve para saber **si q-implement arrancó y si terminó** (es el único agente que ejecuta comandos de terminal). Ruta: `docs/ai/log.md` (un solo archivo por copia de trabajo, para todas las historias).
 
-Lo escriben q-diagnose, q-impact y q-implement. agent-q no lo escribe (nunca edita): lo lee.
+Lo escribe solo q-implement. q-diagnose y q-impact no escriben log: su primera y única escritura es su documento. agent-q no lo escribe (nunca edita): lo lee.
 
 Cada ejecución deja **solo dos líneas**, agregadas al final del archivo:
 ```
@@ -87,7 +87,7 @@ Reglas:
 | Plan de implementación | `docs/ai/<ID-JIRA>/plan.md` | q-implement | q-implement, agent-q |
 | Cambios de esquema propuestos | `docs/ai/<ID-JIRA>/schema-changes.sql` | q-implement | Equipo (repo de esquemas) |
 | Informe de implementación | `docs/ai/<ID-JIRA>/implementation.md` | q-implement | Equipo (pull request) |
-| Log de ejecución (no se versiona) | `docs/ai/log.md` | q-diagnose, q-impact, q-implement | agent-q, usuario |
+| Log de ejecución (no se versiona) | `docs/ai/log.md` | q-implement | agent-q, usuario |
 
 - Si el requerimiento no tiene ID de Jira, pídelo. Si el usuario no tiene uno, usa `SIN-ID-<nombre-corto>` y avísalo.
 
