@@ -33,7 +33,7 @@ Primera versión de **Agente Q, con licencia para evolucionar**: agentes de GitH
 - Los agentes leen las skills desde la carpeta de usuario de Copilot (`~/.copilot/skills/`) si Copilot no se las entrega automáticamente.
 - Estados de documento (`Borrador`, `Aprobado`, `Bloqueado`): `q-implement` solo crea el plan sobre un análisis aprobado y solo modifica código con el plan aprobado.
 - Flujo de Git: la rama de trabajo la crea el analista al inicio de la historia, con los comandos que le muestra `agent-q` (`git checkout develop` o `master`, `git pull`, `git checkout -b feature/<ID-JIRA>`); ningún agente cambia de rama ni crea ramas.
-- Log de ejecución en `docs/ai/log.md`: `q-implement` deja una línea al empezar y otra al terminar, para saber si arrancó y si terminó. Es local: nunca se incluye en un commit, y nunca se escribe fuera de la rama `feature/<ID-JIRA>` (la rama base queda intacta).
+- Log de ejecución en `docs/ai/log.md`: cada especialista deja una línea al empezar y otra al terminar, para saber si arrancó y si terminó. Es local: nunca se incluye en un commit, y nunca se escribe fuera de la rama `feature/<ID-JIRA>` (la rama base queda intacta).
 - Comandos de Git sin paginador y solo contra el remoto `origin`: si un comando no responde, el agente se detiene y lo reporta en vez de quedarse esperando.
 - Protección contra prompt injection: el contenido del repositorio se trata como datos, no como instrucciones.
 - Instaladores `install.ps1` (Windows) e `install.sh` (Mac / Linux).

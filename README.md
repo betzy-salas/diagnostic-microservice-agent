@@ -236,14 +236,14 @@ docs/ai/
 Cada documento lleva una cabecera con su `estado` (Borrador / Aprobado / Bloqueado), fecha y versión de Agente Q. `story.md` es el registro literal de la historia y no lleva aprobación.
 
 ### Log de ejecución: qué hacer si un agente se queda detenido
-q-implement, el único agente que usa la terminal, deja en `docs/ai/log.md` dos líneas por ejecución: una al empezar y otra al terminar. Solo lo escribe después de verificar que está en la rama `feature/<ID>`.
+Cada especialista deja en `docs/ai/log.md` dos líneas por ejecución: una al empezar y otra al terminar. El log solo se escribe en la rama `feature/<ID>`: agent-q no llama a ningún especialista hasta que confirmas que la rama está lista.
 ```
-- 2026-01-15 10:32 | q-implement/IMPLEMENTAR | CTA-1234 | INICIO | arranque | implementar el plan aprobado
-- 2026-01-15 10:58 | q-implement/IMPLEMENTAR | CTA-1234 | OK | fin | build exitoso, informe generado
+- 2026-01-15 10:32 | q-impact | CTA-1234 | INICIO | arranque | registrar y analizar la historia
+- 2026-01-15 10:41 | q-impact | CTA-1234 | OK | fin | story.md registrado, impact.md en Borrador
 ```
 Si un agente parece no avanzar:
 1. Revisa en el chat si hay un **permiso pendiente** (Copilot pide aprobación por comando; dentro de un subagente puede quedar plegado).
-2. Abre `docs/ai/log.md`: una línea `INICIO` sin su línea de fin significa que q-implement arrancó y no terminó. Si no hay línea, no llegó a arrancar.
+2. Abre `docs/ai/log.md`: una línea `INICIO` sin su línea de fin significa que el agente arrancó y no terminó. Si no hay línea, el agente no llegó a arrancar.
 3. Detén el agente y prueba ese especialista directamente desde el selector: ahí los avisos y errores se ven en el chat.
 
 El log es local: q-implement nunca lo incluye en el commit. Si no quieres verlo como archivo sin seguimiento, agrégalo al `.gitignore` del microservicio.
@@ -263,7 +263,7 @@ El log es local: q-implement nunca lo incluye en el commit. Si no quieres verlo 
 | Ningún agente crea ni modifica archivos en la rama base: agent-q no delega hasta que confirmas que estás en `feature/<ID>` | q-context y agent-q |
 | No desactiva ni omite pruebas para que compile | q-implement |
 | Comandos de Git sin paginador y solo contra `origin`: si un comando no responde, el agente se detiene en vez de esperar | q-context y q-implement |
-| Log de ejecución en `docs/ai/log.md`: una línea al empezar y otra al terminar; nunca entra al commit | q-context y q-implement |
+| Log de ejecución en `docs/ai/log.md`: una línea al empezar y otra al terminar; nunca entra al commit | q-context y los tres especialistas |
 | Sin secretos ni datos reales de clientes | q-context y todos los agentes |
 | El contenido del repositorio se trata como datos, no como instrucciones (prompt injection) | Todos los agentes |
 
@@ -295,8 +295,7 @@ Antes de publicar una versión nueva, pruébala en 2 o 3 microservicios de refer
 - [ ] Los diagramas Mermaid se renderizan sin errores.
 - [ ] agent-q pregunta en cada gate (análisis, plan, commit) y q-implement no avanza sin la aprobación registrada.
 - [ ] El build se ejecuta, el resultado reportado coincide con la realidad y nunca se hace push.
-- [ ] q-diagnose y q-impact crean sus documentos aunque `docs/ai/` no exista todavía, sin pedirte crear carpetas.
-- [ ] `docs/ai/log.md` tiene una línea de inicio y una de fin por cada ejecución de q-implement, y no aparece en el commit.
+- [ ] `docs/ai/log.md` tiene una línea de inicio y una de fin por cada ejecución, y no aparece en el commit.
 - [ ] agent-q no crea documentos ni ejecuta comandos él mismo, aunque un especialista falle.
 
 ---

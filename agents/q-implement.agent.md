@@ -29,8 +29,6 @@ No escribas el log ni ningún otro archivo si el workspace no está en `feature/
 ```
 Al terminar o al detenerte, agrega **una** línea de cierre (`OK`, `ERROR`, `BLOQUEADO` o `DECISIÓN`) con el resultado. No escribas más líneas que esas dos. Si P0 falla (no estás en la rama de la historia), no escribas el log.
 
-**Si `docs/ai/log.md` o su carpeta no existen**, no intentes crear la carpeta ni editar el archivo: **crea el archivo completo** con la herramienta de creación de archivos (el título y tu línea); esa herramienta crea las carpetas que faltan. Si aun así no puedes escribir el log, **no te detengas**: continúa con tu trabajo y dilo en tu respuesta final.
-
 # Antes de empezar
 1. Carga la skill **q-context**: de ahí tomas el formato de rama, las ramas protegidas, la convención de commit, los comandos de build, el formato de TODO, las rutas, los estados, las reglas de **comandos de Git** y el formato del **log de ejecución**.
 2. Carga la skill **q-templates** y **abre con la herramienta de lectura** las plantillas `templates/plan.md` y `templates/implementation.md` (ruta completa: `<carpeta de skills>/q-templates/templates/`). Indica la ruta de las plantillas que abriste. **Nunca escribas un documento de memoria.**
