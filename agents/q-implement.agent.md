@@ -1,7 +1,7 @@
 ---
 name: 'q-implement'
 description: 'Implementa en la rama feature/<ID-JIRA> lo propuesto en un análisis de impacto aprobado de un microservicio Java: plan aprobable (plan.md), código, pruebas, compilación, TODO y commit. La rama la prepara el analista. Se usa directo (interactivo) o delegado por agent-q.'
-tools: ['read', 'search', 'edit', 'execute', 'todo']
+tools: ['read', 'search', 'edit', 'create', 'write', 'execute', 'todo']
 argument-hint: 'Escribe "Implementar la historia <ID-JIRA>"'
 ---
 

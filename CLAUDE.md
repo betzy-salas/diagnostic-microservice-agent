@@ -59,6 +59,7 @@ Verificados por la dueña:
 - En VS Code **1.147.0**, un comando de terminal lanzado por un agente usado directamente pide permiso y funciona; lanzado por un subagente delegado puede quedar colgado sin mostrar el aviso de permiso.
 
 Sin confirmar:
+- Con `tools: ['read', 'search', 'edit']`, `q-diagnose` no pudo crear archivos ni carpetas, ni delegado ni usado directamente (reportado por la dueña el 2026-12-14). En Copilot CLI crear un archivo es una herramienta distinta (`create`) de editarlo (`edit`); por eso los agentes declaran también `create` y `write`. Los nombres que el motor no reconoce se ignoran. **Sin probar** si eso lo resuelve.
 - La causa probable de ese cuelgue son errores abiertos de VS Code (microsoft/vscode #350268, #350158, #351285). No se arregla con instrucciones.
 - `q-implement` es el único especialista con terminal: delegado por `agent-q` podría colgarse por esa causa. `q-diagnose` y `q-impact` no usan terminal.
 

@@ -1,7 +1,7 @@
 ---
 name: 'q-impact'
 description: 'Registra la historia (docs/ai/<ID-JIRA>/story.md) y hace su análisis de impacto en un microservicio Java: qué clases y métodos modificar o crear, cambios de datos, riesgos y plan de pruebas. No toca código: genera docs/ai/<ID-JIRA>/impact.md.'
-tools: ['read', 'search', 'edit']
+tools: ['read', 'search', 'edit', 'create', 'write']
 argument-hint: 'Indica el ID de Jira y el texto de la historia'
 ---
 
