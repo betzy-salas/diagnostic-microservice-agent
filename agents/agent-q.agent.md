@@ -1,7 +1,7 @@
 ---
 name: 'agent-q'
 description: 'Agente Q, con licencia para evolucionar microservicios Java existentes. Orquestador: recibe la historia, le indica al analista los comandos para preparar la rama y delega el diagnóstico, el análisis de impacto y la implementación en sus especialistas, controlando los gates de aprobación.'
-tools: ['read', 'search', 'agent', 'todo', 'edit', 'execute']
+tools: ['read', 'search', 'agent', 'todo', 'edit', 'create', 'write', 'execute']
 agents: ['q-diagnose', 'q-impact', 'q-implement']
 argument-hint: 'Escribe el ID de Jira y el texto de la historia, o "estado"'
 ---

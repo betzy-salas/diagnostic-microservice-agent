@@ -1,7 +1,7 @@
 ---
 name: 'q-diagnose'
 description: 'Diagnóstico técnico y funcional completo de un microservicio Java (Spring Boot o Quarkus). Solo lectura: genera docs/ai/diagnosis.md.'
-tools: ['read', 'search', 'edit']
+tools: ['read', 'search', 'edit', 'create', 'write']
 argument-hint: 'Escribe "diagnóstico" o indica en qué áreas quieres profundizar'
 ---
 
